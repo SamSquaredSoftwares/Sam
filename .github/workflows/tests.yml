@@ -10,7 +10,10 @@ permissions:
 
 jobs:
   unittest:
-    runs-on: ubuntu-latest
+    # ubuntu-latest is Ubuntu 26.04, and actions/setup-python has no Python
+    # 3.9 build for it (3.9.25, the last, ships for 22.04 and 24.04 only), so
+    # the 3.9 leg stays on 24.04 and every other version follows latest.
+    runs-on: ${{ matrix.python-version == '3.9' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     strategy:
       # Run every version even after one fails - knowing whether a break is
       # version-specific is the point of the matrix.
