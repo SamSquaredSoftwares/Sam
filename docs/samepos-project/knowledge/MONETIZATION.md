@@ -67,12 +67,19 @@ one as if it were the other. [repo]
 
 ### VAT
 
-VAT is 15 percent and **inclusive** by default, and every money calculation
-stores the split (net + vat = total) rather than recomputing it later from a rate
-that might change. [pack] A credit price of 50c is therefore VAT-inclusive
-unless Mr LSG says otherwise, and the stored grant/consumption rows must carry
-the split. **An earlier billing implementation treated amounts as net and would
-have been wrong.**
+**Sam Squared Softwares is not VAT registered (Mr LSG, 2026-12-21), so SAMeSync
+charges and shows no VAT.** The prices are the same amounts: R5 000 for the
+licence, 50c a credit. The launch price rows carry `vat_bps = 0`
+(samgarib-debug/samesync migration `0003_no_vat`), and a purchase prints as a
+plain `INVOICE` with no VAT wording. [repo]
+
+The VAT machinery stays in the code. Every money row still stores the split
+(net + vat = total, with vat 0 today) rather than recomputing it later from a
+rate that might change. [pack] After registering, close the launch price rows
+and add new ones with `vat_bps = 1500`. The pages and the tax invoice follow the
+rate stored on each row, and old purchases keep the split they were sold at.
+[repo] The POS-side rule that a venue's own sales are 15 percent VAT inclusive is
+unaffected: that is the venue's VAT, not Sam Squared's.
 
 ## Machine binding
 
@@ -128,8 +135,8 @@ Confirmed by Mr LSG in chat on 2026-10-18. Each is also a row in DECISIONS.md.
 | Billing stack | **Stripe + Prisma + Supabase on Next.js App Router** - the pack's documented architecture. Resolves DECISIONS.md tension 3; the Cothenticity-style Cloudflare Pages/D1 + Paystack mirror is dropped for SAMeSync. |
 | Credit unit | 1 credit = **one QuickBooks import line**. The client pipeline reports `qbo_line`; `pos_row` stays recorded at zero cost for analytics. |
 | AI upload | **R2.50 per upload (250 cents) = 5 credits** at 50c/credit, per document regardless of length. |
-| Once-off software fee | **R5 000 incl. VAT**, includes the 500-credit bundle. Stored split: net 434 783c + VAT 65 217c = 500 000c. |
-| Top-ups | 50c per credit, VAT inclusive, split stored on every row. |
+| Once-off software fee | **R5 000**, includes the 500-credit bundle. ~~incl. VAT, stored split net 434 783c + VAT 65 217c = 500 000c~~ **No VAT from 2026-12-21** (not VAT registered): stored split net 500 000c + VAT 0c. |
+| Top-ups | 50c per credit, no VAT while Sam Squared is not registered; the split (VAT 0) is still stored on every row. |
 | Credit expiry | **24 months** from grant; warn from 60 days before expiry. |
 | Payment provider | ~~Stripe. Webhook handler idempotent on the Stripe event id (pack rule).~~ **Reopened 2026-10-20:** Stripe does not onboard a South African company, so the platform takes payment through Paystack or Stripe (`PAYMENT_PROVIDER`), each webhook idempotent - a Paystack transaction is keyed on its transaction id whichever way it arrives. **Decided 2026-10-20: Paystack** (`PAYMENT_PROVIDER=paystack`) on SAMeSync's own Paystack business, on Vercel, with the database in eu-west-1 (DECISIONS.md rows of that date). |
 
